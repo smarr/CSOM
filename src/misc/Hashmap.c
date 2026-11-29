@@ -250,6 +250,19 @@ bool primitivePut(pHashmap self, pHashmapElem elem, size_t hashv) {
  */
 void _Hashmap_put(void* _self, void* key, void* value) {
     pHashmap self = (pHashmap)_self;
+    size_t start = hashf(self, ((pOOObject)key)->hash);
+    size_t slot = start;
+    do {
+        if(!self->elems[slot])
+            break;
+        if(SEND(self->elems[slot], key_equal_to, key)) {
+            self->elems[slot]->value = value;
+            return;
+        }
+        if(++slot == self->size)
+            slot = 0;
+    } while(slot != start);
+
     pHashmapElem elem = HashmapElem_new(key, value);
     if(!primitivePut(self, elem, SEND(elem, key_hash)))
         // something is terribly wrong now, bail out
